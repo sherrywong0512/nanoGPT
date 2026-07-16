@@ -46,7 +46,7 @@ experiments/runs/<name>/
 
 Run 名称只允许小写字母、数字和单个连字符分隔；已存在的 run 不被覆盖。启动前参数错误不创建 run；训练或 prepare 启动后的失败则保留 manifest、stdout、metrics 和 summary，不伪装成没有发生。
 
-`compare` 与 dashboard 会从 `metrics.jsonl` 重算摘要，并核对 manifest/summary 的名称、状态和退出码。失败或不完整 run 保留在磁盘上供排错，dashboard 会列出并排除它们。
+`compare` 与 dashboard 会从 `metrics.jsonl` 重算摘要，并核对 manifest/summary 的名称、状态和退出码。失败或不完整 run 保留在磁盘上供排错，dashboard 会列出并排除它们。`git_dirty` 记录完整工作树，`source_git_dirty` 排除 run 与 dashboard 生成物后判断源码/配置是否变化。
 
 ## 第一个对照实验
 
@@ -63,6 +63,6 @@ Run 名称只允许小写字母、数字和单个连字符分隔；已存在的 
 - 成功与失败 run 都有完整原始证据。
 - `compare` 只接受完整 run，缺文件时失败并说明原因。
 - dashboard 不包含 run 文件中没有的数字。
-- manifest 记录 Shakespeare 数据文件的 SHA-256 与大小；规范实验的 `git_dirty` 必须为 `false`。
+- manifest 记录 Shakespeare 数据文件的 SHA-256 与大小；规范实验的 `source_git_dirty` 必须为 `false`，完整 `git_dirty` 仍如实保留。
 - 单元/集成测试使用标准库 `unittest`，不为测试引入新框架。
 - 至少一次真实 CPU 或 MPS 实验在本机成功并生成看板；否则 README 必须标记未验证。

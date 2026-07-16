@@ -31,7 +31,7 @@
 - 解析器最初漏掉 `mfu` 为负数的 5 个 warm-up 迭代；增加回归测试并修复后，最终摘要包含 31 个 iteration 和 4 个 eval 事件。
 - 最终候选文件扫描未发现本机绝对路径前缀；checkpoint 仍只保留在本地并由 Git 忽略。
 - 双轴审查发现并修复：不可复现的 commit provenance、课程首屏边界缺失、prepare 前置失败残留、失败 run 阻断 dashboard、manifest/summary/metrics 未交叉验证、数据身份未记录。
-- runner 现在记录 `git_dirty` 及三份 Shakespeare 数据文件的大小与 SHA-256；规范实验将在代码提交后的干净状态重新生成。
+- runner 现在记录完整 `git_dirty`、排除生成物后的 `source_git_dirty`，以及三份 Shakespeare 数据文件的大小与 SHA-256；规范实验将在代码提交后的干净源码状态重新生成。
 - 不宣布 128 是普遍胜者：实验只有一个固定 seed、30 steps，且更长 block size 同时增加 positional-embedding 参数。
 
 ## 开放项

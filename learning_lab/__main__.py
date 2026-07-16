@@ -88,14 +88,25 @@ def current_commit(repo_root):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def working_tree_dirty(repo_root):
+def working_tree_state(repo_root):
     result = subprocess.run(
-        ["git", "status", "--porcelain"],
+        ["git", "status", "--porcelain", "--untracked-files=all"],
         cwd=repo_root,
         capture_output=True,
         text=True,
     )
-    return None if result.returncode != 0 else bool(result.stdout.strip())
+    if result.returncode != 0:
+        return {"dirty": None, "source_dirty": None}
+    entries = [line for line in result.stdout.splitlines() if line]
+    generated_prefixes = (
+        "docs/dashboard/",
+        "experiments/comparison.json",
+        "experiments/runs/",
+    )
+    source_entries = [
+        line for line in entries if not line[3:].startswith(generated_prefixes)
+    ]
+    return {"dirty": bool(entries), "source_dirty": bool(source_entries)}
 
 
 def fingerprint_files(directory):
@@ -185,6 +196,8 @@ def run_experiment(args):
     if run_directory.exists():
         raise ValueError(f"run already exists and will not be overwritten: {run_directory}")
 
+    git_commit = current_commit(repo_root)
+    git_state = working_tree_state(repo_root)
     run_directory.mkdir(parents=True)
     checkpoint_directory = run_directory / "checkpoint"
     shutil.copyfile(config, run_directory / "config.py")
@@ -202,8 +215,9 @@ def run_experiment(args):
         "command": shlex.join(command),
         "config_source": portable_path(config, repo_root),
         "trainer": portable_path(trainer, repo_root),
-        "git_commit": current_commit(repo_root),
-        "git_dirty": working_tree_dirty(repo_root),
+        "git_commit": git_commit,
+        "git_dirty": git_state["dirty"],
+        "source_git_dirty": git_state["source_dirty"],
         "python": f"Python {platform.python_version()}",
         "package_versions": package_versions(),
         "platform": platform.platform(),

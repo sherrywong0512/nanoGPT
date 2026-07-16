@@ -6,13 +6,31 @@ import tempfile
 import textwrap
 import unittest
 
-from learning_lab.__main__ import fingerprint_files, portable_path
+from learning_lab.__main__ import fingerprint_files, portable_path, working_tree_state
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class RunCommandTest(unittest.TestCase):
+    def test_source_dirty_excludes_only_generated_outputs(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            repo_root = Path(temporary_directory)
+            subprocess.run(
+                ["git", "init", "-q"], cwd=repo_root, check=True, capture_output=True
+            )
+            generated = repo_root / "experiments" / "runs" / "demo" / "summary.json"
+            generated.parent.mkdir(parents=True)
+            generated.write_text("{}\n", encoding="utf-8")
+
+            generated_state = working_tree_state(repo_root)
+
+            self.assertTrue(generated_state["dirty"])
+            self.assertFalse(generated_state["source_dirty"])
+
+            (repo_root / "model_change.py").write_text("changed = True\n", encoding="utf-8")
+            self.assertTrue(working_tree_state(repo_root)["source_dirty"])
+
     def test_data_fingerprints_record_size_and_sha256(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             data_directory = Path(temporary_directory)
@@ -144,6 +162,7 @@ class RunCommandTest(unittest.TestCase):
                 set(manifest["package_versions"]), {"numpy", "requests", "torch"}
             )
             self.assertIsInstance(manifest["git_dirty"], bool)
+            self.assertIsInstance(manifest["source_git_dirty"], bool)
             self.assertIsInstance(manifest["data_files"], dict)
 
             metrics = [
