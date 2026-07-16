@@ -1,3 +1,98 @@
+# nanoGPT Learning Lab
+
+> An evidence-first portfolio fork for learning how a GPT is trained, changed, and evaluated.
+> 一个面向 AI/coding 初学者的成长型作品集：不只解释 nanoGPT，还保留每次实验的可复现证据。
+
+[Experiment dashboard](docs/dashboard/index.html) · [Interactive course](docs/course/index.html) · [Verified report](docs/experiment-report.md) · [Design](docs/design.md)
+
+## Why this fork
+
+The original [karpathy/nanoGPT](https://github.com/karpathy/nanoGPT) is intentionally small and readable. Its author now marks it as old and deprecated in favor of `nanochat`; that makes it unsuitable as a claim about current large-scale training, but useful as a controlled environment for understanding the complete training loop.
+
+My goal is not to claim that I built nanoGPT. My goal is to show a verifiable learning path:
+
+```text
+read the model and training loop
+→ run a small baseline
+→ change one configuration variable
+→ preserve logs and environment evidence
+→ compare observed trade-offs
+→ explain limitations instead of declaring a universal winner
+```
+
+## What I changed
+
+- Added `python -m learning_lab run` to preserve a config snapshot, environment, Git commit, raw stdout, parsed metrics, summary, and checkpoint for every run.
+- Added `compare` to report configuration and observed metric differences without inventing a winner.
+- Added `dashboard` to generate a static page only from complete run artifacts.
+- Added two tiny CPU configs that differ only in `block_size`.
+- Added standard-library integration tests for the public CLI and portfolio artifacts.
+- Integrated an earlier AI-assisted interactive course and line-by-line notes, with explicit provenance and scope warnings.
+
+The upstream `model.py`, `train.py`, and `sample.py` remain unchanged in this milestone.
+
+## First verified experiment
+
+Environment: Python 3.12.13, PyTorch 2.13.0, Apple Silicon CPU. MPS was checked but was not available in this runtime.
+
+| Run | `block_size` | Final validation loss | Typical iteration (median) |
+| --- | ---: | ---: | ---: |
+| `baseline` | 64 | 3.4315 | 2.990 ms |
+| `context-128` | 128 | 3.3997 | 4.800 ms |
+
+Observed `context-128 - baseline`: validation loss `-0.0318`; median iteration time `+1.810 ms`.
+
+This is one fixed-seed, 30-step learning experiment. It is not evidence that a block size of 128 is universally better. The longer context also adds positional-embedding parameters, so the result is not a pure context-length causal estimate. See the [full report](docs/experiment-report.md).
+
+## Reproduce with new run names
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-lab.txt
+
+.venv/bin/python -m learning_lab run \
+  --name my-baseline \
+  --config config/learning_lab/cpu_baseline.py
+
+.venv/bin/python -m learning_lab run \
+  --name my-context-128 \
+  --config config/learning_lab/cpu_context_128.py \
+  --no-prepare
+
+.venv/bin/python -m learning_lab compare \
+  experiments/runs/my-baseline \
+  experiments/runs/my-context-128 \
+  --output experiments/my-comparison.json
+
+.venv/bin/python -m learning_lab dashboard \
+  experiments/runs \
+  --output docs/dashboard/index.html
+```
+
+Run the checks:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Project map
+
+```text
+learning_lab/                 evidence-first experiment CLI
+config/learning_lab/          controlled CPU comparison configs
+experiments/runs/             committed logs, metrics, manifests, summaries
+experiments/comparison.json   observed run_b - run_a differences
+docs/dashboard/               generated evidence dashboard
+docs/course/                  AI-assisted interactive learning course
+docs/guide/                   line-by-line learning notes
+tests/                        public-boundary integration tests
+```
+
+## Authorship and learning boundary
+
+This fork is developed with AI coding assistance. The portfolio evidence is the reproducible run, tests, reviewable diff, and the learner's ability to explain it. The course and notes do not by themselves prove understanding; the [learning checklist](docs/learning-journal.md) must be completed through personal reproduction before interview claims are made.
+
+## Upstream nanoGPT README
 
 # nanoGPT
 

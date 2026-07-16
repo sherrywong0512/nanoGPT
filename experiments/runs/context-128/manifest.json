@@ -1,0 +1,20 @@
+{
+  "name": "context-128",
+  "status": "completed",
+  "command": ".venv/bin/python train.py config/learning_lab/cpu_context_128.py --out_dir=experiments/runs/context-128/checkpoint",
+  "config_source": "config/learning_lab/cpu_context_128.py",
+  "trainer": "train.py",
+  "git_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+  "python": "Python 3.12.13",
+  "package_versions": {
+    "torch": "2.13.0",
+    "numpy": "2.5.1",
+    "requests": "2.34.2"
+  },
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "started_at": "2026-07-16T09:48:33.849502+00:00",
+  "finished_at": "2026-07-16T09:48:35.439810+00:00",
+  "exit_code": 0,
+  "prepare_command": null,
+  "prepare_exit_code": null
+}

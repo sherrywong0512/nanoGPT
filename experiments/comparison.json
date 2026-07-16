@@ -1,0 +1,38 @@
+{
+  "run_a": {
+    "name": "baseline",
+    "status": "completed",
+    "exit_code": 0,
+    "final_step": 30,
+    "final_train_loss": 3.3868,
+    "final_val_loss": 3.4315,
+    "best_val_loss": 3.4315,
+    "mean_iteration_ms": 8.076452,
+    "median_iteration_ms": 2.99,
+    "metric_events": 35
+  },
+  "run_b": {
+    "name": "context-128",
+    "status": "completed",
+    "exit_code": 0,
+    "final_step": 30,
+    "final_train_loss": 3.3783,
+    "final_val_loss": 3.3997,
+    "best_val_loss": 3.3997,
+    "mean_iteration_ms": 10.175161,
+    "median_iteration_ms": 4.8,
+    "metric_events": 35
+  },
+  "config_differences": {
+    "block_size": {
+      "baseline": 64,
+      "context-128": 128
+    }
+  },
+  "observed_differences": {
+    "final_val_loss": -0.0318,
+    "mean_iteration_ms": 2.098709,
+    "median_iteration_ms": 1.81
+  },
+  "interpretation": "Observed differences describe run_b minus run_a. They do not establish a universal winner."
+}
