@@ -37,10 +37,10 @@ Environment: Python 3.12.13, PyTorch 2.13.0, Apple Silicon CPU. MPS was checked 
 
 | Run | `block_size` | Final validation loss | Typical iteration (median) |
 | --- | ---: | ---: | ---: |
-| `baseline` | 64 | 3.4315 | 2.990 ms |
-| `context-128` | 128 | 3.3997 | 4.800 ms |
+| `verified-baseline` | 64 | 3.4315 | 2.880 ms |
+| `verified-context-128` | 128 | 3.3997 | 4.900 ms |
 
-Observed `context-128 - baseline`: validation loss `-0.0318`; median iteration time `+1.810 ms`.
+Observed `verified-context-128 - verified-baseline`: validation loss `-0.0318`; median iteration time `+2.020 ms`.
 
 This is one fixed-seed, 30-step learning experiment. It is not evidence that a block size of 128 is universally better. The longer context also adds positional-embedding parameters, so the result is not a pure context-length causal estimate. See the [full report](docs/experiment-report.md).
 

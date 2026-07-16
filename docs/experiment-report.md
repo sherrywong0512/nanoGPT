@@ -21,18 +21,20 @@ A longer context window may change validation loss because the model sees more p
 
 ## Results
 
-| Metric | `baseline` (64) | `context-128` (128) | 128 minus 64 |
+| Metric | `verified-baseline` (64) | `verified-context-128` (128) | 128 minus 64 |
 | --- | ---: | ---: | ---: |
 | Final train loss | 3.3868 | 3.3783 | -0.0085 |
 | Final validation loss | 3.4315 | 3.3997 | **-0.0318** |
-| Typical iteration, median | 2.990 ms | 4.800 ms | **+1.810 ms** |
-| Mean iteration | 8.076 ms | 10.175 ms | +2.099 ms |
+| Typical iteration, median | 2.880 ms | 4.900 ms | **+2.020 ms** |
+| Mean iteration | 7.980 ms | 12.245 ms | +4.265 ms |
 
 Source artifacts:
 
-- `experiments/runs/baseline/`
-- `experiments/runs/context-128/`
+- `experiments/runs/verified-baseline/`
+- `experiments/runs/verified-context-128/`
 - `experiments/comparison.json`
+
+Both manifests point to source commit `0a19ae0c427781eb389f31fe76853ce17b17385e`, report `source_git_dirty=false`, and contain matching SHA-256 fingerprints for `train.bin`, `val.bin`, and `meta.pkl`.
 
 ## Measurement correction
 

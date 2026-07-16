@@ -17,8 +17,8 @@ class PortfolioArtifactTest(unittest.TestCase):
             "docs/learning-journal.md",
             "docs/guide/nanogpt_model_line_by_line.md",
             "experiments/comparison.json",
-            "experiments/runs/baseline/summary.json",
-            "experiments/runs/context-128/summary.json",
+            "experiments/runs/verified-baseline/summary.json",
+            "experiments/runs/verified-context-128/summary.json",
         ]
         for relative_path in required_paths:
             self.assertTrue((REPO_ROOT / relative_path).is_file(), relative_path)

@@ -1,12 +1,12 @@
 {
-  "name": "context-128",
+  "name": "verified-context-128",
   "status": "completed",
   "exit_code": 0,
   "final_step": 30,
   "final_train_loss": 3.3783,
   "final_val_loss": 3.3997,
   "best_val_loss": 3.3997,
-  "mean_iteration_ms": 10.175161,
-  "median_iteration_ms": 4.8,
+  "mean_iteration_ms": 12.244516,
+  "median_iteration_ms": 4.9,
   "metric_events": 35
 }

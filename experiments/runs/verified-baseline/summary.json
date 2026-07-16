@@ -1,12 +1,12 @@
 {
-  "name": "baseline",
+  "name": "verified-baseline",
   "status": "completed",
   "exit_code": 0,
   "final_step": 30,
   "final_train_loss": 3.3868,
   "final_val_loss": 3.4315,
   "best_val_loss": 3.4315,
-  "mean_iteration_ms": 8.076452,
-  "median_iteration_ms": 2.99,
+  "mean_iteration_ms": 7.98,
+  "median_iteration_ms": 2.88,
   "metric_events": 35
 }

@@ -1,0 +1,36 @@
+{
+  "name": "verified-context-128",
+  "status": "completed",
+  "command": ".venv/bin/python train.py config/learning_lab/cpu_context_128.py --out_dir=experiments/runs/verified-context-128/checkpoint",
+  "config_source": "config/learning_lab/cpu_context_128.py",
+  "trainer": "train.py",
+  "git_commit": "0a19ae0c427781eb389f31fe76853ce17b17385e",
+  "git_dirty": true,
+  "source_git_dirty": false,
+  "python": "Python 3.12.13",
+  "package_versions": {
+    "torch": "2.13.0",
+    "numpy": "2.5.1",
+    "requests": "2.34.2"
+  },
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "started_at": "2026-07-16T09:59:57.169272+00:00",
+  "finished_at": "2026-07-16T09:59:58.821983+00:00",
+  "exit_code": 0,
+  "prepare_command": null,
+  "prepare_exit_code": null,
+  "data_files": {
+    "train.bin": {
+      "size_bytes": 2007708,
+      "sha256": "6ec305602a99ac2802745a134e1f5e33e2231b4855525b00b9aebb730ac2626f"
+    },
+    "val.bin": {
+      "size_bytes": 223080,
+      "sha256": "d37d30cc0c8327c270d493299c3dca54135f6d5f1c9ef60cda78076e311204b1"
+    },
+    "meta.pkl": {
+      "size_bytes": 703,
+      "sha256": "6ee5a37533af83b67fcbe6b93705fde9e15e78bafe895f54b2cb2cb32534526c"
+    }
+  }
+}
