@@ -35,6 +35,9 @@ class PortfolioArtifactTest(unittest.TestCase):
         )
         self.assertIn("AI-assisted", provenance)
         self.assertIn("not a line-for-line mirror", provenance)
+        course = (REPO_ROOT / "docs/course/index.html").read_text(encoding="utf-8")
+        self.assertIn("AI-assisted MiniGPT intuition material", course)
+        self.assertIn("../guide/README.md", course)
 
         comparison = json.loads(
             (REPO_ROOT / "experiments/comparison.json").read_text(encoding="utf-8")

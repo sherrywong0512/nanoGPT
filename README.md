@@ -22,7 +22,7 @@ read the model and training loop
 
 ## What I changed
 
-- Added `python -m learning_lab run` to preserve a config snapshot, environment, Git commit, raw stdout, parsed metrics, summary, and checkpoint for every run.
+- Added `python -m learning_lab run` to preserve a config snapshot, environment, Git state, input-data hashes, portable stdout, parsed metrics, summary, and checkpoint for every run.
 - Added `compare` to report configuration and observed metric differences without inventing a winner.
 - Added `dashboard` to generate a static page only from complete run artifacts.
 - Added two tiny CPU configs that differ only in `block_size`.
@@ -43,6 +43,8 @@ Environment: Python 3.12.13, PyTorch 2.13.0, Apple Silicon CPU. MPS was checked 
 Observed `context-128 - baseline`: validation loss `-0.0318`; median iteration time `+1.810 ms`.
 
 This is one fixed-seed, 30-step learning experiment. It is not evidence that a block size of 128 is universally better. The longer context also adds positional-embedding parameters, so the result is not a pure context-length causal estimate. See the [full report](docs/experiment-report.md).
+
+`compare` and `dashboard` reject runs whose manifest, metrics, and summary disagree. Failed runs remain as debugging evidence but are listed and excluded from the verified dashboard.
 
 ## Reproduce with new run names
 

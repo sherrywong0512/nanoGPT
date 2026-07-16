@@ -58,6 +58,35 @@ class CompareCommandTest(unittest.TestCase):
             self.assertAlmostEqual(comparison["observed_differences"]["median_iteration_ms"], 4.0)
             self.assertNotIn("winner", comparison)
 
+    def test_compare_rejects_manifest_summary_disagreement(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            workspace = Path(temporary_directory)
+            baseline = self.create_run(workspace, "baseline", 64, 3.2, 10.0)
+            context = self.create_run(workspace, "context-128", 128, 3.0, 14.0)
+            manifest_path = context / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["exit_code"] = 1
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "learning_lab",
+                    "compare",
+                    str(baseline),
+                    str(context),
+                    "--output",
+                    str(workspace / "comparison.json"),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("manifest", result.stderr)
+
     def create_run(self, workspace, name, block_size, val_loss, iteration_ms):
         run_directory = workspace / name
         run_directory.mkdir()
@@ -74,14 +103,35 @@ class CompareCommandTest(unittest.TestCase):
                     "name": name,
                     "status": "completed",
                     "exit_code": 0,
+                    "final_step": 10,
+                    "final_train_loss": val_loss - 0.1,
                     "final_val_loss": val_loss,
+                    "best_val_loss": val_loss,
                     "mean_iteration_ms": iteration_ms,
                     "median_iteration_ms": iteration_ms,
+                    "metric_events": 2,
                 }
             ),
             encoding="utf-8",
         )
-        (run_directory / "metrics.jsonl").write_text("", encoding="utf-8")
+        metrics = [
+            {
+                "type": "eval",
+                "step": 10,
+                "train_loss": val_loss - 0.1,
+                "val_loss": val_loss,
+            },
+            {
+                "type": "iteration",
+                "step": 10,
+                "loss": val_loss - 0.1,
+                "time_ms": iteration_ms,
+                "mfu_percent": 1.0,
+            },
+        ]
+        (run_directory / "metrics.jsonl").write_text(
+            "".join(json.dumps(event) + "\n" for event in metrics), encoding="utf-8"
+        )
         (run_directory / "stdout.log").write_text("", encoding="utf-8")
         return run_directory
 

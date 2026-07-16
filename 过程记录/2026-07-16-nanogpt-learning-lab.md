@@ -30,9 +30,11 @@
 - 第一版平均耗时受评测/checkpoint 长尾污染；增加 median 指标并重新运行两组实验。
 - 解析器最初漏掉 `mfu` 为负数的 5 个 warm-up 迭代；增加回归测试并修复后，最终摘要包含 31 个 iteration 和 4 个 eval 事件。
 - 最终候选文件扫描未发现本机绝对路径前缀；checkpoint 仍只保留在本地并由 Git 忽略。
+- 双轴审查发现并修复：不可复现的 commit provenance、课程首屏边界缺失、prepare 前置失败残留、失败 run 阻断 dashboard、manifest/summary/metrics 未交叉验证、数据身份未记录。
+- runner 现在记录 `git_dirty` 及三份 Shakespeare 数据文件的大小与 SHA-256；规范实验将在代码提交后的干净状态重新生成。
 - 不宣布 128 是普遍胜者：实验只有一个固定 seed、30 steps，且更长 block size 同时增加 positional-embedding 参数。
 
 ## 开放项
 
-- 还需执行最终全量测试、双轴代码审查与 Git 提交。
+- 还需从修复后的干净 commit 重新生成实验，执行最终全量测试并提交证据。
 - `gh` 当前未安装，推送和 Draft PR 可能需要用户先完成 GitHub CLI 安装/认证。

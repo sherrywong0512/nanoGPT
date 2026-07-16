@@ -6,13 +6,28 @@ import tempfile
 import textwrap
 import unittest
 
-from learning_lab.__main__ import portable_path
+from learning_lab.__main__ import fingerprint_files, portable_path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class RunCommandTest(unittest.TestCase):
+    def test_data_fingerprints_record_size_and_sha256(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            data_directory = Path(temporary_directory)
+            for filename in ("train.bin", "val.bin", "meta.pkl"):
+                (data_directory / filename).write_bytes(f"fixture-{filename}".encode())
+
+            fingerprints = fingerprint_files(data_directory)
+
+            self.assertEqual(
+                set(fingerprints), {"meta.pkl", "train.bin", "val.bin"}
+            )
+            for fingerprint in fingerprints.values():
+                self.assertGreater(fingerprint["size_bytes"], 0)
+                self.assertEqual(len(fingerprint["sha256"]), 64)
+
     def test_portable_path_does_not_follow_virtualenv_symlink(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             repo_root = Path(temporary_directory)
@@ -128,6 +143,8 @@ class RunCommandTest(unittest.TestCase):
             self.assertEqual(
                 set(manifest["package_versions"]), {"numpy", "requests", "torch"}
             )
+            self.assertIsInstance(manifest["git_dirty"], bool)
+            self.assertIsInstance(manifest["data_files"], dict)
 
             metrics = [
                 json.loads(line)
@@ -195,6 +212,86 @@ class RunCommandTest(unittest.TestCase):
             )
             self.assertEqual(manifest["prepare_exit_code"], 0)
             self.assertIn("prepare.py", manifest["prepare_command"])
+
+    def test_missing_prepare_script_does_not_create_a_running_run(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            workspace = Path(temporary_directory)
+            runs_directory = workspace / "runs"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "learning_lab",
+                    "run",
+                    "--name",
+                    "missing-prepare",
+                    "--config",
+                    "tests/fixtures/fake_config.py",
+                    "--trainer",
+                    "tests/fixtures/fake_train.py",
+                    "--runs-dir",
+                    str(runs_directory),
+                    "--prepare-script",
+                    str(workspace / "missing.py"),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse((runs_directory / "missing-prepare").exists())
+
+    def test_failed_trainer_preserves_failure_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            workspace = Path(temporary_directory)
+            trainer = workspace / "failed_train.py"
+            trainer.write_text(
+                'print("intentional failure")\nraise SystemExit(7)\n', encoding="utf-8"
+            )
+            config = workspace / "config.py"
+            config.write_text("block_size = 64\n", encoding="utf-8")
+            runs_directory = workspace / "runs"
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "learning_lab",
+                    "run",
+                    "--name",
+                    "failed-run",
+                    "--config",
+                    str(config),
+                    "--trainer",
+                    str(trainer),
+                    "--runs-dir",
+                    str(runs_directory),
+                    "--no-prepare",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 7)
+            run_directory = runs_directory / "failed-run"
+            self.assertIn(
+                "intentional failure",
+                (run_directory / "stdout.log").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                json.loads(
+                    (run_directory / "manifest.json").read_text(encoding="utf-8")
+                )["status"],
+                "failed",
+            )
+            self.assertEqual(
+                json.loads(
+                    (run_directory / "summary.json").read_text(encoding="utf-8")
+                )["exit_code"],
+                7,
+            )
 
 
 if __name__ == "__main__":

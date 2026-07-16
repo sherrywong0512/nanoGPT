@@ -1,6 +1,7 @@
 import argparse
 import ast
 from datetime import datetime, timezone
+import hashlib
 import html
 from importlib import metadata
 import json
@@ -29,6 +30,7 @@ REQUIRED_RUN_FILES = {
     "stdout.log",
     "summary.json",
 }
+DATA_FILENAMES = ("train.bin", "val.bin", "meta.pkl")
 
 
 def utc_now():
@@ -86,6 +88,33 @@ def current_commit(repo_root):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def working_tree_dirty(repo_root):
+    result = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    return None if result.returncode != 0 else bool(result.stdout.strip())
+
+
+def fingerprint_files(directory):
+    fingerprints = {}
+    for filename in DATA_FILENAMES:
+        path = directory / filename
+        if not path.is_file():
+            continue
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+        fingerprints[filename] = {
+            "size_bytes": path.stat().st_size,
+            "sha256": digest.hexdigest(),
+        }
+    return fingerprints
+
+
 def package_versions():
     versions = {}
     for package in ("torch", "numpy", "requests"):
@@ -134,10 +163,23 @@ def run_experiment(args):
     config = Path(args.config).expanduser().resolve()
     trainer = Path(args.trainer).expanduser().resolve()
     runs_directory = Path(args.runs_dir).expanduser().resolve()
+    data_directory = repo_root / "data" / "shakespeare_char"
     if not config.is_file():
         raise ValueError(f"config file does not exist: {config}")
     if not trainer.is_file():
         raise ValueError(f"trainer file does not exist: {trainer}")
+
+    data_ready = all((data_directory / filename).is_file() for filename in DATA_FILENAMES)
+    should_prepare = not args.no_prepare and (
+        args.prepare_script is not None or not data_ready
+    )
+    prepare_script = None
+    if should_prepare:
+        prepare_script = Path(
+            args.prepare_script or data_directory / "prepare.py"
+        ).expanduser().resolve()
+        if not prepare_script.is_file():
+            raise ValueError(f"prepare script does not exist: {prepare_script}")
 
     run_directory = runs_directory / args.name
     if run_directory.exists():
@@ -161,6 +203,7 @@ def run_experiment(args):
         "config_source": portable_path(config, repo_root),
         "trainer": portable_path(trainer, repo_root),
         "git_commit": current_commit(repo_root),
+        "git_dirty": working_tree_dirty(repo_root),
         "python": f"Python {platform.python_version()}",
         "package_versions": package_versions(),
         "platform": platform.platform(),
@@ -169,19 +212,11 @@ def run_experiment(args):
         "exit_code": None,
         "prepare_command": None,
         "prepare_exit_code": None,
+        "data_files": {},
     }
     write_json(run_directory / "manifest.json", manifest)
 
-    default_dataset = repo_root / "data" / "shakespeare_char" / "train.bin"
-    should_prepare = not args.no_prepare and (
-        args.prepare_script is not None or not default_dataset.is_file()
-    )
     if should_prepare:
-        prepare_script = Path(
-            args.prepare_script or repo_root / "data" / "shakespeare_char" / "prepare.py"
-        ).expanduser().resolve()
-        if not prepare_script.is_file():
-            raise ValueError(f"prepare script does not exist: {prepare_script}")
         prepare_command = [
             portable_path(sys.executable, repo_root),
             portable_path(prepare_script, repo_root),
@@ -214,6 +249,9 @@ def run_experiment(args):
             )
             write_json(run_directory / "manifest.json", manifest)
             return prepare_result.returncode
+
+    manifest["data_files"] = fingerprint_files(data_directory)
+    write_json(run_directory / "manifest.json", manifest)
 
     metrics = []
     with (run_directory / "stdout.log").open("w", encoding="utf-8") as log_file:
@@ -278,13 +316,31 @@ def load_complete_run(path):
         raise ValueError(
             f"incomplete run {run_directory}; missing: {', '.join(missing)}"
         )
+    manifest = load_json(run_directory / "manifest.json")
     summary = load_json(run_directory / "summary.json")
-    if summary.get("status") != "completed":
+    if manifest.get("status") != "completed" or summary.get("status") != "completed":
         raise ValueError(f"run is not completed: {run_directory}")
+    if (
+        manifest.get("exit_code") != 0
+        or summary.get("exit_code") != 0
+        or manifest.get("name") != summary.get("name")
+    ):
+        raise ValueError(f"manifest and summary disagree: {run_directory}")
+    metrics = [
+        json.loads(line)
+        for line in (run_directory / "metrics.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.strip()
+    ]
+    expected_summary = build_summary(summary["name"], 0, metrics)
+    if summary != expected_summary:
+        raise ValueError(f"summary does not match metrics: {run_directory}")
     return {
         "directory": run_directory,
         "summary": summary,
         "config": load_config_assignments(run_directory / "config.py"),
+        "metrics": metrics,
     }
 
 
@@ -343,17 +399,15 @@ def build_dashboard(args):
         raise ValueError(f"runs directory does not exist: {runs_directory}")
 
     runs = []
+    excluded_runs = []
     for candidate in sorted(runs_directory.iterdir()):
         if not candidate.is_dir():
             continue
-        run = load_complete_run(candidate)
-        run["metrics"] = [
-            json.loads(line)
-            for line in (candidate / "metrics.jsonl")
-            .read_text(encoding="utf-8")
-            .splitlines()
-            if line.strip()
-        ]
+        try:
+            run = load_complete_run(candidate)
+        except ValueError:
+            excluded_runs.append(candidate.name)
+            continue
         runs.append(run)
     if not runs:
         raise ValueError(f"no complete runs found in: {runs_directory}")
@@ -385,6 +439,11 @@ def build_dashboard(args):
     embedded_data = json.dumps(serializable_runs, indent=2, ensure_ascii=False).replace(
         "</", "<\\/"
     )
+    excluded_note = ""
+    if excluded_runs:
+        excluded_names = ", ".join(html.escape(name) for name in excluded_runs)
+        excluded_note = f" Excluded non-complete runs: {excluded_names}."
+
     document = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -420,7 +479,7 @@ def build_dashboard(args):
     <section class="grid" aria-label="Experiment runs">
       {''.join(cards)}
     </section>
-    <footer>Generated only from complete run artifacts. No metric on this page is entered by hand.</footer>
+    <footer>Generated only from complete run artifacts. No metric on this page is entered by hand.{excluded_note}</footer>
   </main>
   <script type="application/json" id="run-data">
 {embedded_data}

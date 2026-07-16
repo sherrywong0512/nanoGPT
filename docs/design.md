@@ -10,7 +10,7 @@
 
 1. 保留上游 nanoGPT 核心代码的可识别性。
 2. 用一条 CLI 命令运行一个小型 Shakespeare 字符级实验。
-3. 将命令、Git commit、Python/平台信息、配置、stdout、训练指标和退出状态保存到独立 run 目录。
+3. 将命令、Git commit/dirty 状态、Python/平台信息、数据哈希、配置、stdout、训练指标和退出状态保存到独立 run 目录。
 4. 比较两个 run 的验证 loss 和迭代速度，并显示配置差异。
 5. 从结构化 run 生成静态 HTML 看板。
 6. 提供初学者课程入口、项目说明、实验协议和失败记录。
@@ -36,7 +36,7 @@ python -m learning_lab dashboard experiments/runs --output docs/dashboard/index.
 
 ```text
 experiments/runs/<name>/
-├── manifest.json       # 命令、环境、commit、时间、退出码
+├── manifest.json       # 命令、环境、Git 状态、数据哈希、时间、退出码
 ├── config.py          # 本次运行的配置快照
 ├── stdout.log         # 原始输出
 ├── metrics.jsonl      # 从 stdout 提取的指标事件
@@ -44,7 +44,9 @@ experiments/runs/<name>/
 └── checkpoint/        # nanoGPT 输出，不提交 Git
 ```
 
-Run 名称只允许小写字母、数字和单个连字符分隔；已存在的 run 不被覆盖。失败 run 仍保留 manifest 和 stdout，不伪装成没有发生。
+Run 名称只允许小写字母、数字和单个连字符分隔；已存在的 run 不被覆盖。启动前参数错误不创建 run；训练或 prepare 启动后的失败则保留 manifest、stdout、metrics 和 summary，不伪装成没有发生。
+
+`compare` 与 dashboard 会从 `metrics.jsonl` 重算摘要，并核对 manifest/summary 的名称、状态和退出码。失败或不完整 run 保留在磁盘上供排错，dashboard 会列出并排除它们。
 
 ## 第一个对照实验
 
@@ -61,6 +63,6 @@ Run 名称只允许小写字母、数字和单个连字符分隔；已存在的 
 - 成功与失败 run 都有完整原始证据。
 - `compare` 只接受完整 run，缺文件时失败并说明原因。
 - dashboard 不包含 run 文件中没有的数字。
+- manifest 记录 Shakespeare 数据文件的 SHA-256 与大小；规范实验的 `git_dirty` 必须为 `false`。
 - 单元/集成测试使用标准库 `unittest`，不为测试引入新框架。
 - 至少一次真实 CPU 或 MPS 实验在本机成功并生成看板；否则 README 必须标记未验证。
-
