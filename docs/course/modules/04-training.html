@@ -1,0 +1,18 @@
+<section class="module" id="module-4"><div class="module-content">
+  <span class="module-number">04</span><p class="module-kicker">train.py</p><h1>训练：错题本如何改变模型</h1><p class="module-lead">训练不是把答案塞进模型，而是一次次做题、量错、沿着“少错一点”的方向微调参数。像练投篮：每球后的偏差都变成下一球的校准线索。</p>
+  <div class="flow-steps animate-in"><div class="flow-step"><div class="flow-step-num">1</div><p>取一批 x / y</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">2</div><p>模型预测</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">3</div><p>loss 量错</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">4</div><p>反向传播</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">5</div><p>optimizer 更新</p></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">train.py</span><pre><code><span class="code-line">optimizer.zero_grad(set_to_none=True)</span>
+<span class="code-line">for micro_step in range(gradient_accumulation_steps):</span>
+<span class="code-line">    X, Y = get_batch("train")</span>
+<span class="code-line">    with ctx:</span>
+<span class="code-line">        logits, loss = model(X, Y)</span>
+<span class="code-line">        loss = loss / gradient_accumulation_steps</span>
+<span class="code-line">    scaler.scale(loss).backward()</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">先清空上一题留下的改进方向。</p><p class="tl">把大批次拆成多个小批次累积。</p><p class="tl">再抽一组训练题。</p><p class="tl">进入适合当前设备的计算环境。</p><p class="tl">预测并得到本组错得多不多。</p><p class="tl">平均分摊，避免重复放大错误。</p><p class="tl">把“如何改进”的信号往回传。</p></div></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">train.py</span><pre><code><span class="code-line">if grad_clip != 0.0:</span>
+<span class="code-line">    scaler.unscale_(optimizer)</span>
+<span class="code-line">    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)</span>
+<span class="code-line">scaler.step(optimizer)</span>
+<span class="code-line">scaler.update()</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">如果启用梯度裁剪，就先解除缩放。</p><p class="tl">让数值回到可检查的尺度。</p><p class="tl">给单次更新设上限，防止一步跨得过猛。</p><p class="tl">优化器真正修改模型参数。</p><p class="tl">更新下一轮所需的缩放状态。</p></div></div></div>
+  <div class="callout callout-accent"><div class="callout-icon">📉</div><div class="callout-content"><strong class="callout-title">loss 是仪表盘，不是目标本身</strong><p>loss 下降通常说明在训练分布上学到了规律；仍要看验证集、生成样本和是否过拟合，不能只盯一个数字。</p></div></div>
+  <div class="quiz-container" id="quiz-module4"><div class="quiz-question-block" data-correct="a" data-explanation-right="对。先看训练与验证 loss 的关系；训练继续变好、验证变差是典型过拟合信号。" data-explanation-wrong="生成质量要查，但训练过程首先已有一个专门用来检测泛化的仪表盘。"><h3 class="quiz-question">训练 loss 下降、验证 loss 却持续上升。下一步优先做什么？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>怀疑过拟合，检查数据量、训练轮数或正则化</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>立刻把 max-new-tokens 调大</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>删除 checkpoint</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module4')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module4')">再想一次</button></div>
+</div></section>

@@ -1,0 +1,87 @@
+train.py:196: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=(dtype == 'float16'))
+Overriding config with config/learning_lab/cpu_context_128.py:
+# Context-length comparison for the Learning Lab.
+# This file intentionally differs from cpu_baseline.py only in block_size.
+
+eval_interval = 10
+eval_iters = 10
+log_interval = 1
+always_save_checkpoint = True
+
+wandb_log = False
+
+dataset = "shakespeare_char"
+gradient_accumulation_steps = 1
+batch_size = 8
+block_size = 128
+
+n_layer = 2
+n_head = 2
+n_embd = 64
+dropout = 0.0
+bias = False
+
+learning_rate = 1e-3
+max_iters = 30
+weight_decay = 0.1
+beta1 = 0.9
+beta2 = 0.99
+grad_clip = 1.0
+
+decay_lr = True
+warmup_iters = 5
+lr_decay_iters = 30
+min_lr = 1e-4
+
+device = "cpu"
+dtype = "float32"
+compile = False
+
+
+Overriding: out_dir = experiments/runs/verified-context-128/checkpoint
+tokens per iteration will be: 1,024
+found vocab_size = 65 (inside data/shakespeare_char/meta.pkl)
+Initializing a new model from scratch
+number of parameters: 0.10M
+num decayed parameter tensors: 10, with 110,656 parameters
+num non-decayed parameter tensors: 5, with 320 parameters
+using fused AdamW: False
+step 0: train loss 4.2008, val loss 4.1921
+iter 0: loss 4.1903, time 58.80ms, mfu -100.00%
+iter 1: loss 4.1743, time 8.32ms, mfu -100.00%
+iter 2: loss 4.1302, time 4.66ms, mfu -100.00%
+iter 3: loss 4.0380, time 4.59ms, mfu -100.00%
+iter 4: loss 3.9424, time 5.13ms, mfu -100.00%
+iter 5: loss 3.8377, time 4.59ms, mfu 0.06%
+iter 6: loss 3.8172, time 4.84ms, mfu 0.06%
+iter 7: loss 3.7666, time 4.59ms, mfu 0.06%
+iter 8: loss 3.7404, time 4.58ms, mfu 0.06%
+iter 9: loss 3.7000, time 4.55ms, mfu 0.06%
+step 10: train loss 3.6380, val loss 3.6688
+saving checkpoint to experiments/runs/verified-context-128/checkpoint
+iter 10: loss 3.6403, time 60.92ms, mfu 0.05%
+iter 11: loss 3.6634, time 4.90ms, mfu 0.05%
+iter 12: loss 3.5482, time 7.71ms, mfu 0.05%
+iter 13: loss 3.5440, time 6.98ms, mfu 0.05%
+iter 14: loss 3.5696, time 8.69ms, mfu 0.05%
+iter 15: loss 3.4867, time 8.93ms, mfu 0.05%
+iter 16: loss 3.4830, time 9.42ms, mfu 0.04%
+iter 17: loss 3.5016, time 8.66ms, mfu 0.04%
+iter 18: loss 3.4424, time 8.01ms, mfu 0.04%
+iter 19: loss 3.4672, time 8.07ms, mfu 0.04%
+step 20: train loss 3.4308, val loss 3.4637
+saving checkpoint to experiments/runs/verified-context-128/checkpoint
+iter 20: loss 3.4814, time 57.17ms, mfu 0.04%
+iter 21: loss 3.4569, time 4.76ms, mfu 0.04%
+iter 22: loss 3.4362, time 4.52ms, mfu 0.04%
+iter 23: loss 3.4204, time 4.56ms, mfu 0.04%
+iter 24: loss 3.4098, time 5.16ms, mfu 0.04%
+iter 25: loss 3.3488, time 4.59ms, mfu 0.05%
+iter 26: loss 3.3654, time 4.53ms, mfu 0.05%
+iter 27: loss 3.4724, time 4.53ms, mfu 0.05%
+iter 28: loss 3.3590, time 4.49ms, mfu 0.05%
+iter 29: loss 3.4219, time 4.53ms, mfu 0.05%
+step 30: train loss 3.3783, val loss 3.3997
+saving checkpoint to experiments/runs/verified-context-128/checkpoint
+iter 30: loss 3.3596, time 43.80ms, mfu 0.05%

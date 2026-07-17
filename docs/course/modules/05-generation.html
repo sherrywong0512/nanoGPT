@@ -1,0 +1,19 @@
+<section class="module" id="module-5"><div class="module-content">
+  <span class="module-number">05</span><p class="module-kicker">sample.py</p><h1>生成：把一个猜测接回去，再猜一次</h1><p class="module-lead">生成不是一次写完整段落，而是循环：读取当前上下文 → 为下一个 token 分配概率 → 抽一个结果 → 接回末尾。像即兴接龙，每一步都会改变下一步的语境。</p>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">model.py</span><pre><code><span class="code-line">for _ in range(max_new_tokens):</span>
+<span class="code-line">    idx_cond = idx[:, -self.config.block_size :]</span>
+<span class="code-line">    logits, _ = self(idx_cond)</span>
+<span class="code-line">    logits = logits[:, -1, :] / temperature</span>
+<span class="code-line">    probs = F.softmax(logits, dim=-1)</span>
+<span class="code-line">    idx_next = torch.multinomial(probs, num_samples=1)</span>
+<span class="code-line">    idx = torch.cat((idx, idx_next), dim=1)</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">重复指定次数。</p><p class="tl">只保留模型窗口能装下的最近上下文。</p><p class="tl">请模型对下一步候选项打分。</p><p class="tl">用 temperature 改变分数的尖锐程度。</p><p class="tl">把分数转换成概率。</p><p class="tl">按概率抽取一个字符，而非永远选第一名。</p><p class="tl">把它接回输入，进入下一轮。</p></div></div></div>
+  <h2>三个旋钮，三种不同的问题</h2><div class="pattern-cards"><div class="pattern-card"><div class="pattern-icon">🌡️</div><h3>temperature</h3><p>低：更保守、更重复；高：更多样、也更容易失控。</p></div><div class="pattern-card"><div class="pattern-icon">🔝</div><h3>top_k</h3><p>只在前 k 个候选里抽样，砍掉过于离谱的尾部。</p></div><div class="pattern-card"><div class="pattern-icon">📏</div><h3>block_size</h3><p>一次能回看的最大长度；过长会触发模型的明确报错。</p></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">sample.py</span><pre><code><span class="code-line">start_ids = encode(start)</span>
+<span class="code-line">x = torch.tensor(start_ids, dtype=torch.long, device=device)[None, ...]</span>
+<span class="code-line">with torch.no_grad():</span>
+<span class="code-line">    with ctx:</span>
+<span class="code-line">        y = model.generate(x, max_new_tokens, temperature=temperature, top_k=top_k)</span>
+<span class="code-line">print(decode(y[0].tolist()))</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">把 prompt 转成编号。</p><p class="tl">装成模型期待的一条批次数据。</p><p class="tl">声明这里只推理，不学习。</p><p class="tl">使用合适的计算环境。</p><p class="tl">启动逐 token 生成循环。</p><p class="tl">把最终编号翻回人能读的文字。</p></div></div></div>
+  <div class="callout callout-info"><div class="callout-icon">🧰</div><div class="callout-content"><strong class="callout-title">排错顺序</strong><p>先确认 checkpoint 是否存在且来自同一套配置；再确认 prompt 字符在词表中；最后才调 temperature、top_k 等输出风格参数。</p></div></div>
+  <div class="quiz-container" id="quiz-module5"><div class="quiz-question-block" data-correct="b" data-explanation-right="对。先保证模型能正确载入并能编码输入；采样参数只能改变输出风格，不能修复存档或词表不一致。" data-explanation-wrong="不要先用采样旋钮掩盖基础问题。请按从输入与模型状态到输出风格的顺序判断。"><h3 class="quiz-question">换了训练语料后，sample.py 一开始就因 prompt 字符报错。最合理的第一反应？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>把 temperature 调到 0</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>确认 checkpoint 与 tokenizer 词表匹配，且 prompt 字符出现过</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>无限增大 max_new_tokens</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module5')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module5')">再想一次</button></div>
+</div></section>

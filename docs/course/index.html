@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>从零读懂 nanoGPT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>:root { --color-accent:#2A7B9B; --color-accent-hover:#1F6280; --color-accent-light:#E4F2F7; --color-accent-muted:#5A9DB8; }</style>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <nav class="nav" id="nav">
+    <div class="progress-bar" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+    <div class="nav-inner"><span class="nav-title">从零读懂 nanoGPT</span><div class="nav-dots" id="nav-dots" role="tablist">
+      <button class="nav-dot" data-target="module-1" data-tooltip="全局旅程" role="tab" aria-label="模块 1：全局旅程"></button>
+      <button class="nav-dot" data-target="module-2" data-tooltip="文本变数字" role="tab" aria-label="模块 2：文本变数字"></button>
+      <button class="nav-dot" data-target="module-3" data-tooltip="模型如何猜" role="tab" aria-label="模块 3：模型如何猜"></button>
+      <button class="nav-dot" data-target="module-4" data-tooltip="训练循环" role="tab" aria-label="模块 4：训练循环"></button>
+      <button class="nav-dot" data-target="module-5" data-tooltip="生成与排错" role="tab" aria-label="模块 5：生成与排错"></button>
+    </div></div>
+  </nav>
+  <main id="main">
+    <aside class="callout callout-warning" style="margin:2rem auto;max-width:900px">
+      <div class="callout-content">
+        <strong class="callout-title">AI-assisted MiniGPT intuition material</strong>
+        <p>本课程用简化的 MiniGPT 和 <code>data_utils.py</code> 帮助初学者建立直觉，并非当前 fork 的逐行镜像。需要核对真实 nanoGPT 文件时，请使用 <a href="../guide/README.md">当前仓库逐行阅读指南</a>。</p>
+      </div>
+    </aside>
+<section class="module" id="module-1"><div class="module-content">
+  <span class="module-number">01</span><p class="module-kicker">先看全貌</p><h1>一台“下一个字符”猜谜机</h1>
+  <p class="module-lead">nanoGPT 不是聊天产品；它是一套可训练、可存档、可续写的小型语言模型。你给它开头，它反复猜下一个字符。</p>
+  <div class="flow-animation animate-in" data-steps='[{"highlight":"flow-actor-1","label":"把训练文本交给 tokenizer"},{"highlight":"flow-actor-1","label":"数字序列交给 train.py","packet":true,"from":"actor-1","to":"actor-2"},{"highlight":"flow-actor-2","label":"模型预测下一个字符","packet":true,"from":"actor-2","to":"actor-3"},{"highlight":"flow-actor-3","label":"保存参数，sample.py 用它续写","packet":true,"from":"actor-3","to":"actor-4"}]'><div class="flow-actors"><div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">文</div><span>训练文本</span></div><div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">训</div><span>train.py</span></div><div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">脑</div><span>MiniGPT</span></div><div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">写</div><span>sample.py</span></div></div><div class="flow-packet" id="flow-packet"></div><div class="flow-step-label" id="flow-label">点“下一步”追踪一次学习旅程</div><div class="flow-controls"><button class="btn flow-next-btn">下一步</button><button class="btn flow-reset-btn">重来</button><span class="flow-progress"></span></div></div>
+  <h2>把文件当作一支小团队</h2><div class="pattern-cards"><div class="pattern-card"><div class="pattern-icon">📚</div><h3>data_utils.py</h3><p>教材管理员：读文字、编号、切练习题。</p></div><div class="pattern-card"><div class="pattern-icon">🧠</div><h3>model.py</h3><p>猜谜机器：把上下文变成下一字符的概率。</p></div><div class="pattern-card"><div class="pattern-icon">🏋️</div><h3>train.py</h3><p>教练：比较答案、调整模型、保存进度。</p></div><div class="pattern-card"><div class="pattern-icon">✍️</div><h3>sample.py</h3><p>作者：载入存档，让模型继续写。</p></div></div>
+  <div class="callout callout-accent"><div class="callout-icon">💡</div><div class="callout-content"><strong class="callout-title">给 AI 下指令的抓手</strong><p>想改“它学什么”，找数据；想改“脑容量”，找配置；想改“怎么学”，找训练循环。先定位职责，再让 AI 改代码。</p></div></div>
+  <div class="quiz-container" id="quiz-module1"><div class="quiz-question-block" data-correct="b" data-explanation-right="对。训练脚本负责把数据、模型和优化步骤串起来；生成脚本只消费已保存的结果。" data-explanation-wrong="想想：哪个文件同时需要数据、模型和更新参数？"><h3 class="quiz-question">你换了一份自己的语料，模型还没有学过它。最先运行哪个入口？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>sample.py，直接续写</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>train.py，先重新训练</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>model.py，只打开结构</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module1')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module1')">再想一次</button></div>
+</div></section>
+<section class="module" id="module-2"><div class="module-content">
+  <span class="module-number">02</span><p class="module-kicker">数据入口</p><h1>文字先要领到号码牌</h1><p class="module-lead">神经网络只处理数字。这里的 <span class="term" data-definition="tokenizer 是把文本转换为模型可处理编号的规则。这个项目按单个字符编号，所以特别容易观察。">tokenizer</span> 像图书馆给每个字符贴索书号。</p>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">data_utils.py</span><pre><code><span class="code-line">chars = sorted(set(text))</span>
+<span class="code-line">stoi = {ch: i for i, ch in enumerate(chars)}</span>
+<span class="code-line">itos = {i: ch for ch, i in stoi.items()}</span>
+<span class="code-line">return cls(stoi=stoi, itos=itos)</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">找出文本里所有不重复的字符，并排序。</p><p class="tl">做一本“字符 → 数字”的号码簿。</p><p class="tl">再做一本反查簿，方便把数字还原成字符。</p><p class="tl">把两本簿子封装成 tokenizer。</p></div></div></div>
+  <h2>训练题不是整本书，而是一张张卡片</h2><p>像把长卷轴裁成滑动卡片：输入 <code>x</code> 看前文，目标 <code>y</code> 永远比它向右错一格。</p>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">data_utils.py</span><pre><code><span class="code-line">ix = torch.randint(len(data) - block_size, (batch_size,))</span>
+<span class="code-line">x = torch.stack([data[i : i + block_size] for i in ix])</span>
+<span class="code-line">y = torch.stack([data[i + 1 : i + block_size + 1] for i in ix])</span>
+<span class="code-line">return x.to(device), y.to(device)</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">随机挑多个起点，不让模型只背固定段落。</p><p class="tl">每个起点切一段当作问题。</p><p class="tl">把同一段整体右移一格，当作标准答案。</p><p class="tl">把两组数字送往指定设备。</p></div></div></div>
+  <div class="callout callout-info"><div class="callout-icon">🔎</div><div class="callout-content"><strong class="callout-title">排错捷径</strong><p>若报“找不到字符”，先检查 prompt 是否含有训练语料从未出现的字符；字符级 tokenizer 没有未知词兜底。</p></div></div>
+  <div class="quiz-container" id="quiz-module2"><div class="quiz-question-block" data-correct="b" data-explanation-right="正是如此。x 和 y 只错一格，才能把“预测下一个字符”变成每个位置都有答案的练习。" data-explanation-wrong="不是为了美观或扩充数据。想想模型要预测的目标相对输入在哪个位置。"><h3 class="quiz-question">为什么 y 要比 x 向右移动一格？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>让 batch 的形状更整齐</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>让每个位置的前文对应“下一个字符”答案</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>让模型能看见未来</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module2')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module2')">再想一次</button></div>
+</div></section>
+<section class="module" id="module-3"><div class="module-content">
+  <span class="module-number">03</span><p class="module-kicker">model.py</p><h1>模型如何在不偷看的前提下猜答案</h1><p class="module-lead"><span class="term" data-definition="embedding 是把离散编号转换成一串可计算数字的表。相近用法的字符，训练后可能有相近的表示。">Embedding</span> 给字符一张可计算的画像；<span class="term" data-definition="self-attention 是模型为当前字符分配注意力给前面不同位置的机制，用来决定哪些上下文更重要。">self-attention</span> 再决定该翻看哪段前文。</p>
+  <div class="chat-window animate-in" id="chat-model"><div class="chat-messages"><div class="chat-message" data-msg="0" data-sender="token" style="display:none"><div class="chat-avatar" style="background:var(--color-actor-1)">字</div><div class="chat-bubble"><span class="chat-sender" style="color:var(--color-actor-1)">字符编号</span><p>我是第 12 个字符，请给我一个向量画像。</p></div></div><div class="chat-message" data-msg="1" data-sender="position" style="display:none"><div class="chat-avatar" style="background:var(--color-actor-2)">位</div><div class="chat-bubble"><span class="chat-sender" style="color:var(--color-actor-2)">位置编号</span><p>别忘了：我告诉模型你在句子里的位置。</p></div></div><div class="chat-message" data-msg="2" data-sender="attention" style="display:none"><div class="chat-avatar" style="background:var(--color-actor-3)">注</div><div class="chat-bubble"><span class="chat-sender" style="color:var(--color-actor-3)">注意力</span><p>我会只参考你左边的字符，给重要线索更高权重。</p></div></div><div class="chat-message" data-msg="3" data-sender="head" style="display:none"><div class="chat-avatar" style="background:var(--color-actor-4)">猜</div><div class="chat-bubble"><span class="chat-sender" style="color:var(--color-actor-4)">lm_head</span><p>收到综合信息，我给每个可能的下一个字符打分。</p></div></div></div><div class="chat-typing" id="chat-model-typing" style="display:none"><div class="chat-avatar" id="chat-model-typing-avatar">?</div><div class="chat-typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div><div class="chat-controls"><button class="btn chat-next-btn">下一条</button><button class="btn chat-all-btn">自动播放</button><button class="btn chat-reset-btn">重播</button><span class="chat-progress"></span></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">model.py</span><pre><code><span class="code-line">token_emb = self.token_embedding(idx)</span>
+<span class="code-line">pos = torch.arange(time, device=idx.device)</span>
+<span class="code-line">pos_emb = self.position_embedding(pos)</span>
+<span class="code-line">x = token_emb + pos_emb</span>
+<span class="code-line">x = self.blocks(x)</span>
+<span class="code-line">logits = self.lm_head(x)</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">把字符编号查成向量画像。</p><p class="tl">生成当前位置的编号。</p><p class="tl">查出每个位置的向量画像。</p><p class="tl">把“是谁”和“在哪”叠在一起。</p><p class="tl">交给多层 Transformer 反复加工。</p><p class="tl">输出每个候选字符的原始分数。</p></div></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">model.py</span><pre><code><span class="code-line">weights = q @ k.transpose(-2, -1) * (self.head_size**-0.5)</span>
+<span class="code-line">weights = weights.masked_fill(self.mask[:, :, :time, :time] == 0, float("-inf"))</span>
+<span class="code-line">weights = F.softmax(weights, dim=-1)</span>
+<span class="code-line">out = weights @ v</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">比较“我在找什么”和“每个位置有什么”。</p><p class="tl">把未来位置封死，分数低到不可能被选中。</p><p class="tl">把分数变成总和为 1 的注意力比例。</p><p class="tl">按这些比例汇总前文信息。</p></div></div></div>
+  <div class="callout callout-warning"><div class="callout-icon">🛡️</div><div class="callout-content"><strong class="callout-title">causal mask 是考试隔板</strong><p>训练时答案就在右边；没有 mask，模型会抄答案，loss 看似漂亮但生成时立刻失灵。</p></div></div>
+  <div class="quiz-container" id="quiz-module3"><div class="quiz-question-block" data-correct="c" data-explanation-right="对。训练阶段也必须限制它只能读左侧上下文，这样训练目标与真实生成时的条件一致。" data-explanation-wrong="注意：训练数据里右侧本来就有标准答案。问题是如何防止模型利用它。"><h3 class="quiz-question">如果训练 loss 很低，但一生成就胡说，最值得先检查什么？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>是否把位置向量加了两次</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>是否把 vocab_size 设得更大</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>causal mask 是否允许模型偷看未来</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module3')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module3')">再想一次</button></div>
+</div></section>
+<section class="module" id="module-4"><div class="module-content">
+  <span class="module-number">04</span><p class="module-kicker">train.py</p><h1>训练：错题本如何改变模型</h1><p class="module-lead">训练不是把答案塞进模型，而是一次次做题、量错、沿着“少错一点”的方向微调参数。像练投篮：每球后的偏差都变成下一球的校准线索。</p>
+  <div class="flow-steps animate-in"><div class="flow-step"><div class="flow-step-num">1</div><p>取一批 x / y</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">2</div><p>模型预测</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">3</div><p>loss 量错</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">4</div><p>反向传播</p></div><div class="flow-arrow">→</div><div class="flow-step"><div class="flow-step-num">5</div><p>optimizer 更新</p></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">train.py</span><pre><code><span class="code-line">optimizer.zero_grad(set_to_none=True)</span>
+<span class="code-line">for micro_step in range(gradient_accumulation_steps):</span>
+<span class="code-line">    X, Y = get_batch("train")</span>
+<span class="code-line">    with ctx:</span>
+<span class="code-line">        logits, loss = model(X, Y)</span>
+<span class="code-line">        loss = loss / gradient_accumulation_steps</span>
+<span class="code-line">    scaler.scale(loss).backward()</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">先清空上一题留下的改进方向。</p><p class="tl">把大批次拆成多个小批次累积。</p><p class="tl">再抽一组训练题。</p><p class="tl">进入适合当前设备的计算环境。</p><p class="tl">预测并得到本组错得多不多。</p><p class="tl">平均分摊，避免重复放大错误。</p><p class="tl">把“如何改进”的信号往回传。</p></div></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">train.py</span><pre><code><span class="code-line">if grad_clip != 0.0:</span>
+<span class="code-line">    scaler.unscale_(optimizer)</span>
+<span class="code-line">    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)</span>
+<span class="code-line">scaler.step(optimizer)</span>
+<span class="code-line">scaler.update()</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">如果启用梯度裁剪，就先解除缩放。</p><p class="tl">让数值回到可检查的尺度。</p><p class="tl">给单次更新设上限，防止一步跨得过猛。</p><p class="tl">优化器真正修改模型参数。</p><p class="tl">更新下一轮所需的缩放状态。</p></div></div></div>
+  <div class="callout callout-accent"><div class="callout-icon">📉</div><div class="callout-content"><strong class="callout-title">loss 是仪表盘，不是目标本身</strong><p>loss 下降通常说明在训练分布上学到了规律；仍要看验证集、生成样本和是否过拟合，不能只盯一个数字。</p></div></div>
+  <div class="quiz-container" id="quiz-module4"><div class="quiz-question-block" data-correct="a" data-explanation-right="对。先看训练与验证 loss 的关系；训练继续变好、验证变差是典型过拟合信号。" data-explanation-wrong="生成质量要查，但训练过程首先已有一个专门用来检测泛化的仪表盘。"><h3 class="quiz-question">训练 loss 下降、验证 loss 却持续上升。下一步优先做什么？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>怀疑过拟合，检查数据量、训练轮数或正则化</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>立刻把 max-new-tokens 调大</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>删除 checkpoint</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module4')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module4')">再想一次</button></div>
+</div></section>
+<section class="module" id="module-5"><div class="module-content">
+  <span class="module-number">05</span><p class="module-kicker">sample.py</p><h1>生成：把一个猜测接回去，再猜一次</h1><p class="module-lead">生成不是一次写完整段落，而是循环：读取当前上下文 → 为下一个 token 分配概率 → 抽一个结果 → 接回末尾。像即兴接龙，每一步都会改变下一步的语境。</p>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">model.py</span><pre><code><span class="code-line">for _ in range(max_new_tokens):</span>
+<span class="code-line">    idx_cond = idx[:, -self.config.block_size :]</span>
+<span class="code-line">    logits, _ = self(idx_cond)</span>
+<span class="code-line">    logits = logits[:, -1, :] / temperature</span>
+<span class="code-line">    probs = F.softmax(logits, dim=-1)</span>
+<span class="code-line">    idx_next = torch.multinomial(probs, num_samples=1)</span>
+<span class="code-line">    idx = torch.cat((idx, idx_next), dim=1)</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">重复指定次数。</p><p class="tl">只保留模型窗口能装下的最近上下文。</p><p class="tl">请模型对下一步候选项打分。</p><p class="tl">用 temperature 改变分数的尖锐程度。</p><p class="tl">把分数转换成概率。</p><p class="tl">按概率抽取一个字符，而非永远选第一名。</p><p class="tl">把它接回输入，进入下一轮。</p></div></div></div>
+  <h2>三个旋钮，三种不同的问题</h2><div class="pattern-cards"><div class="pattern-card"><div class="pattern-icon">🌡️</div><h3>temperature</h3><p>低：更保守、更重复；高：更多样、也更容易失控。</p></div><div class="pattern-card"><div class="pattern-icon">🔝</div><h3>top_k</h3><p>只在前 k 个候选里抽样，砍掉过于离谱的尾部。</p></div><div class="pattern-card"><div class="pattern-icon">📏</div><h3>block_size</h3><p>一次能回看的最大长度；过长会触发模型的明确报错。</p></div></div>
+  <div class="translation-block animate-in"><div class="translation-code"><span class="translation-label">sample.py</span><pre><code><span class="code-line">start_ids = encode(start)</span>
+<span class="code-line">x = torch.tensor(start_ids, dtype=torch.long, device=device)[None, ...]</span>
+<span class="code-line">with torch.no_grad():</span>
+<span class="code-line">    with ctx:</span>
+<span class="code-line">        y = model.generate(x, max_new_tokens, temperature=temperature, top_k=top_k)</span>
+<span class="code-line">print(decode(y[0].tolist()))</span></code></pre></div><div class="translation-english"><span class="translation-label">白话翻译</span><div class="translation-lines"><p class="tl">把 prompt 转成编号。</p><p class="tl">装成模型期待的一条批次数据。</p><p class="tl">声明这里只推理，不学习。</p><p class="tl">使用合适的计算环境。</p><p class="tl">启动逐 token 生成循环。</p><p class="tl">把最终编号翻回人能读的文字。</p></div></div></div>
+  <div class="callout callout-info"><div class="callout-icon">🧰</div><div class="callout-content"><strong class="callout-title">排错顺序</strong><p>先确认 checkpoint 是否存在且来自同一套配置；再确认 prompt 字符在词表中；最后才调 temperature、top_k 等输出风格参数。</p></div></div>
+  <div class="quiz-container" id="quiz-module5"><div class="quiz-question-block" data-correct="b" data-explanation-right="对。先保证模型能正确载入并能编码输入；采样参数只能改变输出风格，不能修复存档或词表不一致。" data-explanation-wrong="不要先用采样旋钮掩盖基础问题。请按从输入与模型状态到输出风格的顺序判断。"><h3 class="quiz-question">换了训练语料后，sample.py 一开始就因 prompt 字符报错。最合理的第一反应？</h3><div class="quiz-options"><button class="quiz-option" data-value="a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>把 temperature 调到 0</span></button><button class="quiz-option" data-value="b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>确认 checkpoint 与 tokenizer 词表匹配，且 prompt 字符出现过</span></button><button class="quiz-option" data-value="c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>无限增大 max_new_tokens</span></button></div><div class="quiz-feedback"></div></div><button class="quiz-check-btn" onclick="checkQuiz('quiz-module5')">检查思路</button><button class="quiz-reset-btn" onclick="resetQuiz('quiz-module5')">再想一次</button></div>
+</div></section>
+  </main>
+
+</body>
+</html>
